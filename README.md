@@ -27,7 +27,7 @@ The feed is provided "as is" without warranty of any kind.
 
 ## License
 
-The code in this repository (`build.py`, `board.lua`, the workflow file) is
-released under the MIT License (add a LICENSE file). This license does **not**
+The code in this repository (`build.py`, the Lua scripts in `lua/`, the workflow file) is
+released under the MIT License (see `LICENSE`). This license does **not**
 cover the timetable data in `data/`, which remains subject to the terms linked
 above.

@@ -1,0 +1,36 @@
+name: Build timetables
+
+on:
+  schedule:
+    - cron: "30 1 * * *"   # daily, ~02:30-03:30 Polish time
+    - cron: "30 13 * * *"  # second run so the 48 h window never runs dry
+  workflow_dispatch:        # "Run workflow" button for manual rebuilds
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-timetables
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Generate JSON
+        run: python build.py
+      - name: Commit if changed
+        run: |
+          git config user.name  "timetable-bot"
+          git config user.email "timetable-bot@users.noreply.github.com"
+          git add data
+          if git diff --cached --quiet; then
+            echo "no changes"
+          else
+            git commit -m "Update timetables ($(date -u +%Y-%m-%dT%H:%MZ))"
+            git push
+          fi
