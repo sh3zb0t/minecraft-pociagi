@@ -45,14 +45,27 @@ WINDOW_PAST_H = 3     # keep trains that left up to 3 h ago
 WINDOW_FUTURE_H = 48  # board must stay populated until the next build
 OUT_DIR = Path(__file__).parent / "data"
 
-_EXTRA = str.maketrans({"ł": "l", "Ł": "L", "đ": "d", "Đ": "D"})
+_EXTRA = {"ł": "l", "Ł": "L", "đ": "d", "Đ": "D"}
+
+# Ukrainian/Russian Cyrillic (international trains from Przemysl run to Kyiv etc.)
+_CYR = {
+    "а": "a", "б": "b", "в": "v", "г": "h", "ґ": "g", "д": "d", "е": "e", "є": "ye",
+    "ж": "zh", "з": "z", "и": "y", "і": "i", "ї": "yi", "й": "y", "к": "k", "л": "l",
+    "м": "m", "н": "n", "о": "o", "п": "p", "р": "r", "с": "s", "т": "t", "у": "u",
+    "ф": "f", "х": "kh", "ц": "ts", "ч": "ch", "ш": "sh", "щ": "shch", "ь": "",
+    "ъ": "", "ы": "y", "э": "e", "ю": "yu", "я": "ya", "ё": "yo", "'": "", "’": "",
+}
+_TRANSLIT = str.maketrans(
+    {**_EXTRA, **_CYR, **{k.upper(): v.capitalize() for k, v in _CYR.items() if v}})
 
 
 def ascii_fold(s: str) -> str:
-    """'Rzeszów Główny' -> 'Rzeszow Glowny' (Lua side slices bytes, so keep ASCII)."""
-    s = (s or "").translate(_EXTRA)
+    """'Rzeszów Główny' -> 'Rzeszow Glowny'; Cyrillic is transliterated.
+    The Lua side slices bytes, so the output must be pure ASCII."""
+    s = (s or "").translate(_TRANSLIT)
     s = unicodedata.normalize("NFKD", s)
-    return "".join(c for c in s if not unicodedata.combining(c)).strip()
+    s = "".join(c for c in s if not unicodedata.combining(c))
+    return "".join(c if ord(c) < 128 else "?" for c in s).strip()
 
 
 def download(url: str) -> bytes:
