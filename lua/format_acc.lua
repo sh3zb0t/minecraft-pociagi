@@ -10,19 +10,27 @@ local SHOW_TRACK = false   -- true: "2/1" (platform/track), false: "2"
 
 local function pad(s, n) s = tostring(s or ""); return (s .. string.rep(" ", n)):sub(1, n) end
 
-local raw = inputs.doc or inputs.value   -- accept either input name
-if type(raw) ~= "string" or raw == "" then
-  outputs.result = { "Brak danych", "czekam na pobranie..." }
-  return
-end
-if raw:sub(1, 4) == "ERR:" then
-  outputs.result = { "Brak danych", raw:sub(5) }
-  return
+local raw = inputs.doc
+if raw == nil then raw = inputs.value end   -- accept either input name
+
+-- ACC may hand over the JSON as text OR already parsed into a table: accept both.
+local doc
+if type(raw) == "table" then
+  doc = raw
+elseif type(raw) == "string" and raw ~= "" then
+  if raw:sub(1, 4) == "ERR:" then
+    outputs.result = { "Brak danych", raw:sub(5) }
+    return
+  end
+  local ok, parsed = pcall(textutils.unserialiseJSON, raw)
+  if ok then doc = parsed end
 end
 
-local doc = textutils.unserialiseJSON(raw)
-if type(doc) ~= "table" or not doc.dep or not doc.arr then
-  outputs.result = { "Brak danych", "bledne dane" }
+if type(doc) ~= "table" or type(doc.dep) ~= "table" or type(doc.arr) ~= "table" then
+  -- show exactly what arrived, so a wiring/type problem is visible on the board
+  local what = type(raw)
+  if what == "string" then what = what .. " len " .. #raw end
+  outputs.result = { "Brak danych", "wejscie: " .. what }
   return
 end
 
@@ -36,7 +44,7 @@ local nameW = math.max(4, WIDTH - (5 + 1 + 11 + 1 + 1 + platW + 1 + 6))
 
 local out = { title:sub(1, WIDTH) }
 for _, t in ipairs(doc[kind]) do
-  local eta = math.floor((t.ts - now) / 60)
+  local eta = math.floor(((tonumber(t.ts) or 0) - now) / 60)
   if eta >= -1 then
     local etaStr
     if eta <= 0 then etaStr = "TERAZ"
